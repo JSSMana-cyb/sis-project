@@ -54,8 +54,47 @@ else
     log "Created database container '$DB_CONTAINER' ($POSTGRES_IMAGE)"
 fi
 
-# TODO (#7): wait until pg_isready succeeds (with a timeout)
-# TODO (#7): build the C++ application image
-# TODO (#7): run the application container on the same network
+# 4) Wait until PostgreSQL accepts TCP connections
+log "Waiting for PostgreSQL to be ready (max ${DB_WAIT_SECONDS}s)..."
+ready=0
+waited=0
+while [ "$waited" -lt "$DB_WAIT_SECONDS" ]; do
+    if docker exec "$DB_CONTAINER" \
+        pg_isready -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" >/dev/null 2>&1; then
+        ready=1
+        break
+    fi
+    sleep 1
+    waited=$((waited + 1))
+done
+if [ "$ready" -ne 1 ]; then
+    err "PostgreSQL was not ready after ${DB_WAIT_SECONDS}s"
+    exit 1
+fi
+log "PostgreSQL is ready (waited ${waited}s)"
 
-log "Database step finished"
+# 5) Build the C++ application image
+log "Building application image '$APP_IMAGE'..."
+docker build -t "$APP_IMAGE" "$PROJECT_ROOT"
+
+# 6) Application container on the same network
+#    It is recreated on every run so it always uses the newest image.
+if container_exists "$APP_CONTAINER"; then
+    docker rm -f "$APP_CONTAINER" >/dev/null
+    log "Removed old application container '$APP_CONTAINER'"
+fi
+docker run -d \
+    --name "$APP_CONTAINER" \
+    --network "$NETWORK_NAME" \
+    -e DB_HOST="$DB_CONTAINER" \
+    -e DB_PORT=5432 \
+    -e DB_NAME="$POSTGRES_DB" \
+    -e DB_USER="$POSTGRES_USER" \
+    -e DB_PASSWORD="$POSTGRES_PASSWORD" \
+    --entrypoint sleep \
+    "$APP_IMAGE" infinity >/dev/null
+log "Started application container '$APP_CONTAINER'"
+
+# 7) Quick check that the CLI runs inside the container
+docker exec "$APP_CONTAINER" sis help >/dev/null
+log "System is ready. Try: ./sis help"
