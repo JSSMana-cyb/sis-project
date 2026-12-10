@@ -9,8 +9,17 @@ ENV_FILE="$PROJECT_ROOT/.env"
 log() { printf '[%s] %s\n' "$(date '+%H:%M:%S')" "$*"; }
 err() { printf '[%s] ERROR: %s\n' "$(date '+%H:%M:%S')" "$*" >&2; }
 
+# Stop early with a clear message when the Docker daemon is not reachable
+require_docker() {
+    if ! docker info >/dev/null 2>&1; then
+        err "Docker daemon is not running. Start it with: sudo systemctl start docker"
+        return 1
+    fi
+}
+
 # Load variables from .env (create it from .env.example on first run)
 load_env() {
+    require_docker
     if [ ! -f "$ENV_FILE" ]; then
         if [ -f "$PROJECT_ROOT/.env.example" ]; then
             cp "$PROJECT_ROOT/.env.example" "$ENV_FILE"
