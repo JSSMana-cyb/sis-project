@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# sis - run a Student Information System command inside the app container.
+# Usage: ./sis <command> [options]   (start the system first: ./scripts/start.sh)
+set -euo pipefail
+
+# shellcheck source=scripts/common.sh
+. "$(dirname "${BASH_SOURCE[0]}")/scripts/common.sh"
+load_env
+
+if ! container_running "$APP_CONTAINER"; then
+    err "Application container '$APP_CONTAINER' is not running. Run ./scripts/start.sh first."
+    exit 1
+fi
+
+exec docker exec "$APP_CONTAINER" sis "$@"
