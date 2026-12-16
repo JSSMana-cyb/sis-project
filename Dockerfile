@@ -10,7 +10,14 @@ COPY src/ src/
 RUN cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DSIS_BUILD_TESTS=OFF \
     && cmake --build build
 
-# ---------- runtime stage ----------
+# ---------- test stage (only built by scripts/test.sh) ----------
+FROM build AS test
+COPY tests/ tests/
+RUN cmake -S . -B build-test -DCMAKE_BUILD_TYPE=Release -DSIS_BUILD_TESTS=ON \
+    && cmake --build build-test
+CMD ["ctest", "--test-dir", "build-test", "--output-on-failure"]
+
+# ---------- runtime stage (the default image) ----------
 FROM ubuntu:24.04
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libpqxx-7.8t64 \
