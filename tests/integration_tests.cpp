@@ -34,17 +34,17 @@ sis::Student sample(int id, const std::string& email) {
 
 TEST(add_and_find_student) {
     sis::StudentRepository repo = make_repo();
-    repo.add(sample(kId1, "it1@school.edu"));
+    repo.add(sample(kId1, "it1@sis-test.example"));
     const auto found = repo.find(kId1);
     CHECK(found.has_value());
     CHECK(found->name == "Ali");
-    CHECK(found->email == "it1@school.edu");
+    CHECK(found->email == "it1@sis-test.example");
 }
 
 TEST(list_contains_added_students_in_id_order) {
     sis::StudentRepository repo = make_repo();
-    repo.add(sample(kId2, "it2@school.edu"));
-    repo.add(sample(kId1, "it1@school.edu"));
+    repo.add(sample(kId2, "it2@sis-test.example"));
+    repo.add(sample(kId1, "it1@sis-test.example"));
     int position1 = -1;
     int position2 = -1;
     const auto students = repo.list();
@@ -58,41 +58,41 @@ TEST(list_contains_added_students_in_id_order) {
 
 TEST(duplicate_id_is_rejected_and_rolled_back) {
     sis::StudentRepository repo = make_repo();
-    repo.add(sample(kId1, "it1@school.edu"));
-    CHECK_THROWS(repo.add(sample(kId1, "other@school.edu")), sis::ConflictError);
+    repo.add(sample(kId1, "it1@sis-test.example"));
+    CHECK_THROWS(repo.add(sample(kId1, "other@sis-test.example")), sis::ConflictError);
     // The failed insert must not have changed the existing row
-    CHECK(repo.find(kId1)->email == "it1@school.edu");
+    CHECK(repo.find(kId1)->email == "it1@sis-test.example");
 }
 
 TEST(duplicate_email_is_rejected) {
     sis::StudentRepository repo = make_repo();
-    repo.add(sample(kId1, "same@school.edu"));
-    CHECK_THROWS(repo.add(sample(kId2, "same@school.edu")), sis::ConflictError);
+    repo.add(sample(kId1, "same@sis-test.example"));
+    CHECK_THROWS(repo.add(sample(kId2, "same@sis-test.example")), sis::ConflictError);
     CHECK(!repo.find(kId2).has_value());
 }
 
 TEST(update_changes_only_given_fields) {
     sis::StudentRepository repo = make_repo();
-    repo.add(sample(kId1, "it1@school.edu"));
+    repo.add(sample(kId1, "it1@sis-test.example"));
     sis::StudentUpdate changes;
-    changes.email = "ali.yilmaz@school.edu";
+    changes.email = "it1-new@sis-test.example";
     const sis::Student updated = repo.update(kId1, changes);
-    CHECK(updated.email == "ali.yilmaz@school.edu");
-    CHECK(repo.find(kId1)->email == "ali.yilmaz@school.edu");
+    CHECK(updated.email == "it1-new@sis-test.example");
+    CHECK(repo.find(kId1)->email == "it1-new@sis-test.example");
     CHECK(repo.find(kId1)->name == "Ali");
 }
 
 TEST(update_to_existing_email_is_rolled_back) {
     sis::StudentRepository repo = make_repo();
-    repo.add(sample(kId1, "it1@school.edu"));
-    repo.add(sample(kId2, "it2@school.edu"));
+    repo.add(sample(kId1, "it1@sis-test.example"));
+    repo.add(sample(kId2, "it2@sis-test.example"));
     sis::StudentUpdate changes;
     changes.name = "Veli";
-    changes.email = "it1@school.edu";
+    changes.email = "it1@sis-test.example";
     CHECK_THROWS(repo.update(kId2, changes), sis::ConflictError);
     // Neither the name nor the email of student 2 changed
     CHECK(repo.find(kId2)->name == "Ali");
-    CHECK(repo.find(kId2)->email == "it2@school.edu");
+    CHECK(repo.find(kId2)->email == "it2@sis-test.example");
 }
 
 TEST(update_and_delete_missing_student_throw_not_found) {
@@ -105,7 +105,7 @@ TEST(update_and_delete_missing_student_throw_not_found) {
 
 TEST(delete_removes_student) {
     sis::StudentRepository repo = make_repo();
-    repo.add(sample(kId1, "it1@school.edu"));
+    repo.add(sample(kId1, "it1@sis-test.example"));
     repo.remove(kId1);
     CHECK(!repo.find(kId1).has_value());
 }
